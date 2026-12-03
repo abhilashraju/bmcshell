@@ -126,11 +126,10 @@ public class RedfishUriCache {
                     saveToFile(cacheFile);
                     System.out.println("Cache automatically saved to: " + cacheFile);
                 } catch (Exception saveError) {
-                    System.err.println("Warning: Failed to auto-save cache: " + saveError.getMessage());
+                    // Silently ignore auto-save failures
                 }
             } catch (Exception e) {
-                System.err.println("Error initializing Redfish URI cache: " + e.getMessage());
-                e.printStackTrace();
+                // Silently ignore cache initialization errors
             } finally {
                 isIndexing = false;
             }
@@ -202,8 +201,7 @@ public class RedfishUriCache {
                     }
                 }
             } catch (Exception e) {
-                // Continue indexing even if this URI fails
-                System.err.println("Warning: Failed to fetch " + currentPath + " - " + e.getMessage());
+                // Silently continue on errors
             }
         }
     }
@@ -260,11 +258,6 @@ public class RedfishUriCache {
         while (!queue.isEmpty()) {
             String currentPath = queue.poll();
 
-            // Show progress for URIs discovered during indexing
-            if (isIndexing && allUris.size() % 5 == 0) {
-                System.out.println("  → Discovered " + allUris.size() + " URIs so far...");
-            }
-
             try {
                 // Build request with optional authentication
                 WebClient.RequestHeadersSpec<?> request = webClient.get()
@@ -294,10 +287,7 @@ public class RedfishUriCache {
                     }
                 }
             } catch (Exception e) {
-                // Continue indexing even if this URI fails - log error and move on
-                System.err.println(
-                        "Warning: Failed to fetch " + currentPath + " - " + e.getMessage()
-                                + " (continuing with other URIs)");
+                // Silently continue on errors
             }
         }
     }

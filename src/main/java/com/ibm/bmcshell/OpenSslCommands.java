@@ -14,80 +14,120 @@ public class OpenSslCommands extends CommonCommands {
 
     // ==================== CERTIFICATE VERIFICATION COMMANDS ====================
 
+    private String buildCaArgs(String caFile, String caPath) {
+        StringBuilder sb = new StringBuilder();
+        if (caFile != null && !caFile.isBlank()) {
+            sb.append(" -CAfile ").append(caFile);
+        }
+        if (caPath != null && !caPath.isBlank()) {
+            sb.append(" -CApath ").append(caPath);
+        }
+        return sb.toString();
+    }
+
     /**
      * Verify a certificate against a CA certificate
      * Basic certificate validation
-     * 
+     *
      * Example: ssl.verify --cert leaf_cert.pem --ca ca_cert.pem
-     * 
+     * Example: ssl.verify --cert leaf_cert.pem --ca-path /etc/ssl/certs/authority
+     *
      * @param certFile Path to the certificate file to verify
      * @param caFile   Path to the CA certificate file
+     * @param caPath   Path to the CA directory
      */
     @ShellMethod(key = "ssl.verify", value = "Verify certificate against CA")
     @ShellMethodAvailability("availabilityCheck")
     protected void verify(
             @ShellOption(value = { "--cert", "-c" }, valueProvider = RemoteFileCompleter.class) String certFile,
-            @ShellOption(value = { "--ca" }, valueProvider = RemoteFileCompleter.class) String caFile) {
-        String command = String.format("openssl verify -CAfile %s %s", caFile, certFile);
+            @ShellOption(value = { "--ca" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caFile,
+            @ShellOption(value = { "--ca-path", "--capath" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caPath) {
+        if ((caFile == null || caFile.isBlank()) && (caPath == null || caPath.isBlank())) {
+            System.err.println("Error: Provide either --ca <ca_cert.pem> or --ca-path <ca_directory>");
+            return;
+        }
+        String command = String.format("openssl verify%s %s", buildCaArgs(caFile, caPath), certFile);
         scmd(command);
     }
 
     /**
      * Verify certificate with verbose output
      * Shows detailed verification information
-     * 
+     *
      * Example: ssl.verify-verbose --cert leaf_cert.pem --ca ca_cert.pem
-     * 
+     * Example: ssl.verify-verbose --cert leaf_cert.pem --ca-path /etc/ssl/certs/authority
+     *
      * @param certFile Path to the certificate file to verify
      * @param caFile   Path to the CA certificate file
+     * @param caPath   Path to the CA directory
      */
     @ShellMethod(key = "ssl.verify-verbose", value = "Verify certificate with verbose output")
     @ShellMethodAvailability("availabilityCheck")
     protected void verifyVerbose(
             @ShellOption(value = { "--cert", "-c" }, valueProvider = RemoteFileCompleter.class) String certFile,
-            @ShellOption(value = { "--ca" }, valueProvider = RemoteFileCompleter.class) String caFile) {
-        String command = String.format("openssl verify -verbose -CAfile %s %s", caFile, certFile);
+            @ShellOption(value = { "--ca" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caFile,
+            @ShellOption(value = { "--ca-path", "--capath" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caPath) {
+        if ((caFile == null || caFile.isBlank()) && (caPath == null || caPath.isBlank())) {
+            System.err.println("Error: Provide either --ca <ca_cert.pem> or --ca-path <ca_directory>");
+            return;
+        }
+        String command = String.format("openssl verify -verbose%s %s", buildCaArgs(caFile, caPath), certFile);
         scmd(command);
     }
 
     /**
      * Verify certificate chain with intermediate CA
      * Validates complete certificate chain
-     * 
+     *
      * Example: ssl.verify-chain --cert leaf_cert.pem --ca root_ca.pem
      * --intermediate intermediate_ca.pem
-     * 
+     * Example: ssl.verify-chain --cert leaf_cert.pem --ca-path /etc/ssl/certs/authority
+     * --intermediate intermediate_ca.pem
+     *
      * @param certFile         Path to the leaf certificate file
      * @param caFile           Path to the root CA certificate file
      * @param intermediateFile Path to the intermediate CA certificate file
+     * @param caPath           Path to the CA directory
      */
     @ShellMethod(key = "ssl.verify-chain", value = "Verify certificate chain with intermediate CA")
     @ShellMethodAvailability("availabilityCheck")
     protected void verifyChain(
             @ShellOption(value = { "--cert", "-c" }, valueProvider = RemoteFileCompleter.class) String certFile,
-            @ShellOption(value = { "--ca" }, valueProvider = RemoteFileCompleter.class) String caFile,
+            @ShellOption(value = { "--ca" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caFile,
             @ShellOption(value = { "--intermediate",
-                    "-i" }, valueProvider = RemoteFileCompleter.class) String intermediateFile) {
-        String command = String.format("openssl verify -CAfile %s -untrusted %s %s",
-                caFile, intermediateFile, certFile);
+                    "-i" }, valueProvider = RemoteFileCompleter.class) String intermediateFile,
+            @ShellOption(value = { "--ca-path", "--capath" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caPath) {
+        if ((caFile == null || caFile.isBlank()) && (caPath == null || caPath.isBlank())) {
+            System.err.println("Error: Provide either --ca <ca_cert.pem> or --ca-path <ca_directory>");
+            return;
+        }
+        String command = String.format("openssl verify%s -untrusted %s %s",
+                buildCaArgs(caFile, caPath), intermediateFile, certFile);
         scmd(command);
     }
 
     /**
      * Show complete certificate chain
      * Displays the full chain of trust
-     * 
+     *
      * Example: ssl.show-chain --cert leaf_cert.pem --ca ca_cert.pem
-     * 
+     * Example: ssl.show-chain --cert leaf_cert.pem --ca-path /etc/ssl/certs/authority
+     *
      * @param certFile Path to the certificate file
      * @param caFile   Path to the CA certificate file
+     * @param caPath   Path to the CA directory
      */
     @ShellMethod(key = "ssl.show-chain", value = "Show complete certificate chain")
     @ShellMethodAvailability("availabilityCheck")
     protected void showChain(
             @ShellOption(value = { "--cert", "-c" }, valueProvider = RemoteFileCompleter.class) String certFile,
-            @ShellOption(value = { "--ca" }, valueProvider = RemoteFileCompleter.class) String caFile) {
-        String command = String.format("openssl verify -show_chain -CAfile %s %s", caFile, certFile);
+            @ShellOption(value = { "--ca" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caFile,
+            @ShellOption(value = { "--ca-path", "--capath" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caPath) {
+        if ((caFile == null || caFile.isBlank()) && (caPath == null || caPath.isBlank())) {
+            System.err.println("Error: Provide either --ca <ca_cert.pem> or --ca-path <ca_directory>");
+            return;
+        }
+        String command = String.format("openssl verify -show_chain%s %s", buildCaArgs(caFile, caPath), certFile);
         scmd(command);
     }
 
@@ -262,36 +302,50 @@ public class OpenSslCommands extends CommonCommands {
     /**
      * Verify certificate for SSL server purpose
      * Validates certificate is suitable for SSL server use
-     * 
+     *
      * Example: ssl.verify-server --cert server_cert.pem --ca ca_cert.pem
-     * 
+     * Example: ssl.verify-server --cert server_cert.pem --ca-path /etc/ssl/certs/authority
+     *
      * @param certFile Path to the server certificate file
      * @param caFile   Path to the CA certificate file
+     * @param caPath   Path to the CA directory
      */
     @ShellMethod(key = "ssl.verify-server", value = "Verify certificate for SSL server purpose")
     @ShellMethodAvailability("availabilityCheck")
     protected void verifyServer(
             @ShellOption(value = { "--cert", "-c" }, valueProvider = RemoteFileCompleter.class) String certFile,
-            @ShellOption(value = { "--ca" }, valueProvider = RemoteFileCompleter.class) String caFile) {
-        String command = String.format("openssl verify -purpose sslserver -CAfile %s %s", caFile, certFile);
+            @ShellOption(value = { "--ca" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caFile,
+            @ShellOption(value = { "--ca-path", "--capath" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caPath) {
+        if ((caFile == null || caFile.isBlank()) && (caPath == null || caPath.isBlank())) {
+            System.err.println("Error: Provide either --ca <ca_cert.pem> or --ca-path <ca_directory>");
+            return;
+        }
+        String command = String.format("openssl verify -purpose sslserver%s %s", buildCaArgs(caFile, caPath), certFile);
         scmd(command);
     }
 
     /**
      * Verify certificate for SSL client purpose
      * Validates certificate is suitable for SSL client use
-     * 
+     *
      * Example: ssl.verify-client --cert client_cert.pem --ca ca_cert.pem
-     * 
+     * Example: ssl.verify-client --cert client_cert.pem --ca-path /etc/ssl/certs/authority
+     *
      * @param certFile Path to the client certificate file
      * @param caFile   Path to the CA certificate file
+     * @param caPath   Path to the CA directory
      */
     @ShellMethod(key = "ssl.verify-client", value = "Verify certificate for SSL client purpose")
     @ShellMethodAvailability("availabilityCheck")
     protected void verifyClient(
             @ShellOption(value = { "--cert", "-c" }, valueProvider = RemoteFileCompleter.class) String certFile,
-            @ShellOption(value = { "--ca" }, valueProvider = RemoteFileCompleter.class) String caFile) {
-        String command = String.format("openssl verify -purpose sslclient -CAfile %s %s", caFile, certFile);
+            @ShellOption(value = { "--ca" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caFile,
+            @ShellOption(value = { "--ca-path", "--capath" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caPath) {
+        if ((caFile == null || caFile.isBlank()) && (caPath == null || caPath.isBlank())) {
+            System.err.println("Error: Provide either --ca <ca_cert.pem> or --ca-path <ca_directory>");
+            return;
+        }
+        String command = String.format("openssl verify -purpose sslclient%s %s", buildCaArgs(caFile, caPath), certFile);
         scmd(command);
     }
 
@@ -300,38 +354,52 @@ public class OpenSslCommands extends CommonCommands {
     /**
      * Verify certificate at specific time
      * Useful for testing certificates with epoch start dates
-     * 
+     *
      * Example: ssl.verify-at-time --cert cert.pem --ca ca_cert.pem --timestamp 0
-     * 
+     * Example: ssl.verify-at-time --cert cert.pem --ca-path /etc/ssl/certs/authority --timestamp 0
+     *
      * @param certFile  Path to the certificate file
      * @param caFile    Path to the CA certificate file
      * @param timestamp Unix timestamp (seconds since epoch)
+     * @param caPath    Path to the CA directory
      */
     @ShellMethod(key = "ssl.verify-at-time", value = "Verify certificate at specific time")
     @ShellMethodAvailability("availabilityCheck")
     protected void verifyAtTime(
             @ShellOption(value = { "--cert", "-c" }, valueProvider = RemoteFileCompleter.class) String certFile,
-            @ShellOption(value = { "--ca" }, valueProvider = RemoteFileCompleter.class) String caFile,
-            @ShellOption(value = { "--timestamp", "-t" }) long timestamp) {
-        String command = String.format("openssl verify -attime %d -CAfile %s %s", timestamp, caFile, certFile);
+            @ShellOption(value = { "--ca" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caFile,
+            @ShellOption(value = { "--timestamp", "-t" }) long timestamp,
+            @ShellOption(value = { "--ca-path", "--capath" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caPath) {
+        if ((caFile == null || caFile.isBlank()) && (caPath == null || caPath.isBlank())) {
+            System.err.println("Error: Provide either --ca <ca_cert.pem> or --ca-path <ca_directory>");
+            return;
+        }
+        String command = String.format("openssl verify -attime %d%s %s", timestamp, buildCaArgs(caFile, caPath), certFile);
         scmd(command);
     }
 
     /**
-     * Verify certificate at epoch (1970-01-01)
+     * Verify certificate at Unix epoch (1970-01-01)
      * Tests if certificate is valid from Unix epoch
-     * 
+     *
      * Example: ssl.verify-at-epoch --cert cert.pem --ca ca_cert.pem
-     * 
+     * Example: ssl.verify-at-epoch --cert cert.pem --ca-path /etc/ssl/certs/authority
+     *
      * @param certFile Path to the certificate file
      * @param caFile   Path to the CA certificate file
+     * @param caPath   Path to the CA directory
      */
     @ShellMethod(key = "ssl.verify-at-epoch", value = "Verify certificate at Unix epoch")
     @ShellMethodAvailability("availabilityCheck")
     protected void verifyAtEpoch(
             @ShellOption(value = { "--cert", "-c" }, valueProvider = RemoteFileCompleter.class) String certFile,
-            @ShellOption(value = { "--ca" }, valueProvider = RemoteFileCompleter.class) String caFile) {
-        String command = String.format("openssl verify -attime 0 -CAfile %s %s", caFile, certFile);
+            @ShellOption(value = { "--ca" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caFile,
+            @ShellOption(value = { "--ca-path", "--capath" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caPath) {
+        if ((caFile == null || caFile.isBlank()) && (caPath == null || caPath.isBlank())) {
+            System.err.println("Error: Provide either --ca <ca_cert.pem> or --ca-path <ca_directory>");
+            return;
+        }
+        String command = String.format("openssl verify -attime 0%s %s", buildCaArgs(caFile, caPath), certFile);
         scmd(command);
     }
 
@@ -729,6 +797,8 @@ public class OpenSslCommands extends CommonCommands {
      *
      * Example: ssl.verify-server-cert --host example.com --port 443 --ca
      * ca_cert.pem
+     * Example: ssl.verify-server-cert --host example.com --port 443 --ca-path
+     * /etc/ssl/certs/authority
      * Example: ssl.verify-server-cert --host example.com --port 443 --ca-nv-index
      * 0x1500001
      *
@@ -736,6 +806,7 @@ public class OpenSslCommands extends CommonCommands {
      * @param port      Server port (default: 443)
      * @param caFile    Path to CA certificate file
      * @param caNvIndex TPM NV index containing the CA certificate in PEM format
+     * @param caPath    Path to CA directory
      */
     @ShellMethod(key = "ssl.verify-server-cert", value = "Verify server certificate against CA")
     @ShellMethodAvailability("availabilityCheck")
@@ -744,23 +815,25 @@ public class OpenSslCommands extends CommonCommands {
             @ShellOption(value = { "--port", "-p" }, defaultValue = "443") int port,
             @ShellOption(value = {
                     "--ca" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caFile,
-            @ShellOption(value = { "--ca-nv-index" }, defaultValue = ShellOption.NULL) String caNvIndex) {
-        String caSource = caFile;
-        if (caSource == null || caSource.isBlank()) {
-            if (caNvIndex == null || caNvIndex.isBlank()) {
-                System.out.println("Error: Provide either --ca <ca_cert.pem> or --ca-nv-index <0x1500001>");
-                return;
-            }
+            @ShellOption(value = { "--ca-nv-index" }, defaultValue = ShellOption.NULL) String caNvIndex,
+            @ShellOption(value = {
+                    "--ca-path", "--capath" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caPath) {
+        if (caNvIndex != null && !caNvIndex.isBlank()) {
             String tempCaFile = String.format("/tmp/tpm_ca_cert_%d.pem", System.currentTimeMillis());
-            caSource = tempCaFile;
+            String caPathArg = (caPath != null && !caPath.isBlank()) ? " -CApath " + caPath : "";
             String command = String.format(
-                    "tpm2_nvread %s -C o -o %s ; openssl s_client -connect %s:%d -CAfile %s -showcerts </dev/null 2>/dev/null; rm -f %s",
-                    caNvIndex, tempCaFile, host, port, tempCaFile, tempCaFile);
+                    "tpm2_nvread %s -C o -o %s ; openssl s_client -connect %s:%d -CAfile %s%s -showcerts </dev/null 2>/dev/null; rm -f %s",
+                    caNvIndex, tempCaFile, host, port, tempCaFile, caPathArg, tempCaFile);
             scmd(command);
             return;
         }
-        String command = String.format("openssl s_client -connect %s:%d -CAfile %s -showcerts </dev/null 2>/dev/null",
-                host, port, caSource);
+        if ((caFile == null || caFile.isBlank()) && (caPath == null || caPath.isBlank())) {
+            System.out.println("Error: Provide either --ca <ca_cert.pem>, --ca-path <ca_directory>, or --ca-nv-index <0x1500001>");
+            return;
+        }
+        String caArgs = buildCaArgs(caFile, caPath);
+        String command = String.format("openssl s_client -connect %s:%d%s -showcerts </dev/null 2>/dev/null",
+                host, port, caArgs);
         scmd(command);
     }
 
@@ -868,10 +941,16 @@ public class OpenSslCommands extends CommonCommands {
             @ShellOption(value = { "--port", "-p" }, defaultValue = "443") int port,
             @ShellOption(value = { "--cert", "-c" }, valueProvider = RemoteFileCompleter.class) String certFile,
             @ShellOption(value = { "--key", "-k" }, valueProvider = RemoteFileCompleter.class) String keyFile,
-            @ShellOption(value = { "--ca" }, valueProvider = RemoteFileCompleter.class) String caFile) {
+            @ShellOption(value = { "--ca" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caFile,
+            @ShellOption(value = { "--ca-path", "--capath" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caPath) {
+        if ((caFile == null || caFile.isBlank()) && (caPath == null || caPath.isBlank())) {
+            System.err.println("Error: Provide either --ca <ca_cert.pem> or --ca-path <ca_directory>");
+            return;
+        }
+        String caArgs = buildCaArgs(caFile, caPath);
         String command = String.format(
-                "openssl s_client -connect %s:%d -cert %s -key %s -CAfile %s -showcerts </dev/null 2>/dev/null",
-                host, port, certFile, keyFile, caFile);
+                "openssl s_client -connect %s:%d -cert %s -key %s%s -showcerts </dev/null 2>/dev/null",
+                host, port, certFile, keyFile, caArgs);
         scmd(command);
     }
 
@@ -949,10 +1028,16 @@ public class OpenSslCommands extends CommonCommands {
             @ShellOption(value = { "--port", "-p" }, defaultValue = "443") int port,
             @ShellOption(value = { "--cert", "-c" }, valueProvider = RemoteFileCompleter.class) String certFile,
             @ShellOption(value = { "--key", "-k" }, valueProvider = RemoteFileCompleter.class) String keyFile,
-            @ShellOption(value = { "--ca" }, valueProvider = RemoteFileCompleter.class) String caFile) {
+            @ShellOption(value = { "--ca" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caFile,
+            @ShellOption(value = { "--ca-path", "--capath" }, defaultValue = ShellOption.NULL, valueProvider = RemoteFileCompleter.class) String caPath) {
+        if ((caFile == null || caFile.isBlank()) && (caPath == null || caPath.isBlank())) {
+            System.err.println("Error: Provide either --ca <ca_cert.pem> or --ca-path <ca_directory>");
+            return;
+        }
+        String caArgs = buildCaArgs(caFile, caPath);
         String command = String.format(
-                "openssl s_client -connect %s:%d -cert %s -key %s -CAfile %s -state -debug </dev/null 2>&1",
-                host, port, certFile, keyFile, caFile);
+                "openssl s_client -connect %s:%d -cert %s -key %s%s -state -debug </dev/null 2>&1",
+                host, port, certFile, keyFile, caArgs);
         scmd(command);
     }
 
